@@ -1,5 +1,5 @@
 # 运行必需的脚本与资源
-# 只由 UTF-8 文本文件构成：22 个文件，合计 299522 B，无二进制、无软链接。
+# 只由 UTF-8 文本文件构成：22 个文件（不含本清单自身），合计 300956 B，无二进制、无软链接。
 
 name: sci-pathway-compiler
 version: "1.0.0"
@@ -23,7 +23,7 @@ files:
     bytes: 5110
   - path: resources/finalize.py
     role: 绑定 output_contract 字段，写 result.json / REPORT.md / EVIDENCE.md / NODES.csv / EDGES.csv
-    bytes: 25627
+    bytes: 27061
   - path: resources/pathwaylib/__init__.py
     role: 版本号；导入不引入任何第三方库
     bytes: 404

@@ -222,7 +222,7 @@ def is_empty(value):
 
 
 def write_report(outdir, spec, checks, summary, status, reason, context):
-    lines = ["# 科研示意图交付报告", ""]
+    lines = ["# 生物机制图 / 通路图交付报告", ""]
     lines.append("- 案例：`%s`" % (context.get("case_id") or "未提供"))
     lines.append("- 图形类型：`%s`" % spec["figure_type"])
     lines.append("- 渲染器：`%s`" % (context.get("renderer") or "unknown"))
@@ -234,15 +234,32 @@ def write_report(outdir, spec, checks, summary, status, reason, context):
     lines.append("")
     lines.append("## 1. 图稿内容")
     lines.append("")
-    lines.append("实体 %d 个、关系 %d 条、分区 %d 个、注释 %d 条。"
+    lines.append("实体 %d 个、关系 %d 条、区室 %d 个、注释 %d 条%s。"
                  % (len(spec["nodes"]), len(spec["edges"]), len(spec["groups"]),
-                    len(spec["annotations"])))
+                    len(spec["annotations"]),
+                    "，物种 `%s`" % spec["species"] if spec.get("species") else ""))
     lines.append("")
+    kinds = {}
+    for n in spec["nodes"]:
+        kinds[n["kind"]] = kinds.get(n["kind"], 0) + 1
+    if kinds:
+        lines.append("实体类型：" + "、".join("%s %d" % (k, v) for k, v in sorted(kinds.items())))
+        lines.append("")
+    if spec["groups"]:
+        lines.append("区室（自上而下）：" + " → ".join(
+            "%s%s" % (g["label"], "（膜）" if g.get("bilayer") else "")
+            for g in sorted(spec["groups"], key=lambda g: g["order"])))
+        lines.append("")
     if spec["edges"]:
-        counts = {}
+        counts, tiers = {}, {}
         for e in spec["edges"]:
             counts[e["type"]] = counts.get(e["type"], 0) + 1
+            tier = e.get("evidence") or "strong"
+            tiers[tier] = tiers.get(tier, 0) + 1
         lines.append("关系类型分布：" + "、".join("%s %d" % (k, v) for k, v in sorted(counts.items())))
+        lines.append("")
+        lines.append("证据分级：" + "、".join("%s %d" % (k, v) for k, v in sorted(tiers.items()))
+                     + "（putative/unknown 在图上为虚线或点线）")
         lines.append("")
     lines.append("## 2. 验收自查（%d 项，通过 %d）" % (summary["total"], summary["passed"]))
     lines.append("")
@@ -267,9 +284,13 @@ def write_report(outdir, spec, checks, summary, status, reason, context):
     lines.append("")
     lines.append("| 文件 | 用途 | 大小 |")
     lines.append("|---|---|---|")
-    for name, note in (("figure.svg", "可编辑矢量源文件（文字为 <text>，图层可拆）"),
+    for name, note in (("figure.svg", "可编辑矢量源文件（文字为 <text>，layer-* 图层）"),
+                       ("figure.drawio", "draw.io 源文件（顶点=实体，连接线=关系）"),
                        ("figure.pdf", "印刷导出件（TrueType 子集嵌入，文字可选）"),
-                       ("figure.png", "预览位图"),
+                       ("figure.png", "预览位图（按声明 dpi）"),
+                       ("NODES.csv", "实体表：类型/区室/来源定位"),
+                       ("EDGES.csv", "关系表：类型/字形/证据分级/来源定位"),
+                       ("EVIDENCE.md", "元素 → 材料原句对照"),
                        ("spec.normalized.json", "语义规格：实体/关系/来源，可重渲染")):
         path = os.path.join(outdir, name)
         if os.path.isfile(path):
@@ -278,10 +299,10 @@ def write_report(outdir, spec, checks, summary, status, reason, context):
     lines.append("## 4. 复现方式")
     lines.append("")
     lines.append("```bash")
-    lines.append("python3 render.py --spec %s --out %s"
-                 % (os.path.join(outdir, "spec.normalized.json"), outdir))
-    lines.append("python3 finalize.py --case /input/case.json --output %s --work %s"
-                 % (outdir, outdir))
+    lines.append("python3 render.py --spec /app/work/pathway_spec.json --out /app/output \\")
+    lines.append("        --work /app/work --materials /app/work/materials.json --input /input")
+    lines.append("python3 finalize.py --case /input/case.json --output /app/output --work /app/work")
+    lines.append("# 规格副本：" + os.path.join(outdir, "spec.normalized.json"))
     lines.append("```")
     lines.append("")
     if spec.get("edits"):
