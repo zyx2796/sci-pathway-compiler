@@ -1,0 +1,111 @@
+# 运行必需的脚本与资源
+# 只由 UTF-8 文本文件构成：22 个文件，合计 299522 B，无二进制、无软链接。
+
+name: sci-pathway-compiler
+version: "1.0.0"
+generated_by: "pathwaylib 1.0.0"
+
+files:
+  - path: GITHUB_URL.txt
+    role: 本题作品的 GitHub 公开链接
+    bytes: 48
+  - path: README.md
+    role: 使用与方法说明：为什么需要、安装、架构、字形表、适用范围与限制、可复用资源
+    bytes: 6472
+  - path: SKILL.md
+    role: 调用契约：触发条件、三条命令、实体/关系/区室/证据字段表、硬规则、检查项与修法、兜底
+    bytes: 12858
+  - path: TEST_RESULTS.md
+    role: 一次真实运行的两种后端自检输出（19/19 ×2）与开发中修掉的 8 类缺陷
+    bytes: 5685
+  - path: examples/minimal_example.md
+    role: 一组完整示例输入 + 三条命令 + 示意输出（明确标注为示例）
+    bytes: 5110
+  - path: resources/finalize.py
+    role: 绑定 output_contract 字段，写 result.json / REPORT.md / EVIDENCE.md / NODES.csv / EDGES.csv
+    bytes: 25627
+  - path: resources/pathwaylib/__init__.py
+    role: 版本号；导入不引入任何第三方库
+    bytes: 404
+  - path: resources/pathwaylib/bio.py
+    role: 实体类型表、关系字形表、证据分级、区室规范与命名规则（唯一词表来源）
+    bytes: 17713
+  - path: resources/pathwaylib/chart.py
+    role: 同包内的数据图表通道（柱/线/散点），供同时要图表的案例
+    bytes: 17170
+  - path: resources/pathwaylib/drawio.py
+    role: mxGraph（draw.io）导出：顶点=实体，连接线=关系
+    bytes: 8015
+  - path: resources/pathwaylib/fonts.py
+    role: 字体发现；用 fontTools 逐字验证字形覆盖，避免中文变方框
+    bytes: 8599
+  - path: resources/pathwaylib/geom.py
+    role: 文字度量（em 宽度表 + CJK 全角判定）与几何工具
+    bytes: 3933
+  - path: resources/pathwaylib/layout.py
+    role: 分层布局：区室成带、反馈廊道、按实测文字预留边距
+    bytes: 29404
+  - path: resources/pathwaylib/mention.py
+    role: 从材料抽取符号、关系动词、区室词与不确定性词
+    bytes: 7664
+  - path: resources/pathwaylib/mplout.py
+    role: matplotlib 渲染与导出（SVG/PDF/PNG），渲染后实测文字包围盒
+    bytes: 23683
+  - path: resources/pathwaylib/spec.py
+    role: 规格归一化（不抛异常）、图例派生
+    bytes: 25752
+  - path: resources/pathwaylib/svgout.py
+    role: 零依赖 SVG 渲染器（图层 + 逐元素 id + data-relation）
+    bytes: 19345
+  - path: resources/pathwaylib/validate.py
+    role: 语义 / 几何 / 导出三组检查（含生物语义 12 项）
+    bytes: 34613
+  - path: resources/render.py
+    role: 主流程：规格 → 布局 → 绘制 → drawio → 检查；退出码 0/2/3
+    bytes: 8820
+  - path: resources/scan_inputs.py
+    role: 读 /input，产出 materials.json / CANDIDATES.json / TASK_PLAN.md
+    bytes: 9474
+  - path: resources/selftest.py
+    role: 19 项真跑断言（含 5 个对抗用例、7 个生物语义用例）
+    bytes: 25167
+  - path: resources/traced.py
+    role: 反查 CLI：图元 → 规格条目 → 材料原句（含 quote 回查）
+    bytes: 3966
+
+runtime:
+  python: ">=3.8"
+  import_time_dependencies: []          # 读表、建模、布局、校验、SVG/draw.io 导出均零第三方依赖
+  recommended:
+    matplotlib: ">=3.6"                 # 完整后端；缺失时自动降级为 SVG + drawio
+    fontTools: ">=4.0"                  # 字形覆盖验证（中文不出方框）
+    pillow: ">=9.0"                     # 仅 TIFF 相关路径需要
+  install: "pip install matplotlib fonttools pillow"
+  fonts:
+    auto_discovery: ["matplotlib 字体表", "fc-list", "/usr/share/fonts", "C:/Windows/Fonts"]
+    override_env: DIAG_FONT
+    verification: "fontTools.ttLib.TTFont.getBestCmap() 逐字检查，不靠字体名判断"
+
+inputs:
+  expected:
+    - /input/case.json         # case_id 与 output_contract
+    - /input/task.md           # 任务书
+    - 机制材料（md/txt/pdf/csv/tex），一个或多个
+  data_formats: [".md", ".txt", ".pdf", ".csv", ".tsv", ".json", ".tex", ".bib"]
+
+outputs:
+  - figure.svg                 # 可编辑文字、layer-* 图层、逐元素 id 与 data-relation
+  - figure.drawio              # mxGraph：实体=顶点、关系=连接线
+  - figure.pdf                 # TrueType 子集嵌入，文字可选中
+  - figure.png                 # 按声明 dpi
+  - NODES.csv / EDGES.csv      # 实体/关系表，含 source_file / locator / quote
+  - EVIDENCE.md / REPORT.md    # 元素→原句对照、面板与检查结果
+  - result.json                # case_id、合同字段、status、uncertainty、change_record
+  - work/checks.json           # 36 项检查明细
+  - work/CANDIDATES.json       # 材料里的符号/关系/区室/不确定性候选
+
+limits:
+  - 不做统计检验，只表达材料里写明的机制
+  - 布局是确定性分层布局，不做手工精排；实体超过约 40 个建议拆面板或加宽画布
+  - 色彩空间固定 RGB；CMYK 需导出后另转
+  - 无 matplotlib 时只出 SVG + drawio，PDF/PNG 在结果中如实标为未落实
